@@ -12,6 +12,15 @@ pub(crate) fn is_landing(env: &Env, url: &Url) -> bool {
         .is_some_and(|landing| landing.origin() == url.origin())
 }
 
+/// The landing origin's address for the same path and query, when `url` is that origin's `www.` alias.
+pub(crate) fn apex_of(env: &Env, url: &Url) -> Option<Url> {
+    let mut target = Url::parse(&config(env, "LANDING_ORIGIN")?).ok()?;
+    if url.host_str()? != format!("www.{}", target.host_str()?) { return None; }
+    target.set_path(url.path());
+    target.set_query(url.query());
+    Some(target)
+}
+
 const POINTER: &str = "editor-release.json";
 
 fn release_path(key: &str) -> AppResult<Option<(&str, &str)>> {

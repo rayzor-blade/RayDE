@@ -126,6 +126,7 @@ test('landing releases retain isolation and cannot expose account or workspace r
  for(const name of ['Cross-Origin-Opener-Policy','Cross-Origin-Embedder-Policy'])assert.ok(page.headers.get(name));
  const script=await mf.dispatchFetch(landing+'/landing.mjs',{redirect:'manual'});assert.equal(script.status,307);assert.equal(new URL(script.headers.get('Location')).pathname,`/releases/${current.id}/landing.mjs`);
  for(const path of ['/api/session','/auth/github/start','/.dev.vars'])assert.equal((await mf.dispatchFetch(landing+path)).status,404,path);
+ const alias=await mf.dispatchFetch('https://www.landing.example.test/pricing?a=1',{redirect:'manual'});assert.equal(alias.status,301);assert.equal(alias.headers.get('Location'),landing+'/pricing?a=1');
  const preview=await mf.dispatchFetch(`http://localhost:8787/releases/${current.id}/dist/demo/${'a'.repeat(64)}/index.html`);assert.equal(preview.status,200);assert.match(await preview.text(),/isolated app/);
  assert.equal((await mf.dispatchFetch(`http://localhost:8787/releases/${current.id}/dist/rayde.wasm`)).status,404,'preview host never serves the editor');
 });

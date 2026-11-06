@@ -200,6 +200,11 @@ async fn route(mut req: Request, env: Env) -> AppResult<Response> {
     let url = req.url()?;
     let origin = config(&env, "APP_ORIGIN").unwrap_or_else(|| url.origin().ascii_serialization());
     let path = url.path().to_string();
+    if let Some(apex) = assets::apex_of(&env, &url) {
+        let mut response = Response::empty()?.with_status(301);
+        response.headers_mut().set("Location", apex.as_str())?;
+        return Ok(response);
+    }
     if path.starts_with("/api/demo/") {return demo::route(req,env).await;}
     if assets::is_landing(&env, &url) {
         return assets::landing(&req, &env, &path).await;

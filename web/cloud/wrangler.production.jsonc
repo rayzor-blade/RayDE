@@ -1,0 +1,114 @@
+{
+  "name": "rayde-workspaces",
+  "main": "build/index.js",
+  "compatibility_date": "2026-07-30",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ACCOUNTS",
+        "class_name": "AccountSession"
+      },
+      {
+        "name": "WORKSPACES",
+        "class_name": "WorkspaceSession"
+      },
+      {
+        "name": "SYNC_WORKSPACES",
+        "class_name": "SyncWorkspaceSession"
+      },
+      {
+        "name": "SYNC_ACCOUNTS",
+        "class_name": "SyncAccountLedger"
+      },
+      {
+        "name": "DEMO_ADMISSIONS",
+        "class_name": "DemoAdmissions"
+      },
+      {
+        "name": "DEMO_WORKSPACES",
+        "class_name": "DemoWorkspaceSession"
+      },
+      {
+        "name": "DEMO_CONTAINERS",
+        "class_name": "DemoContainer"
+      }
+    ]
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "AccountSession",
+        "WorkspaceSession"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "SyncWorkspaceSession",
+        "SyncAccountLedger"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "DemoAdmissions",
+        "DemoWorkspaceSession"
+      ]
+    },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["DemoContainer"]
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "WORKSPACE_FILES",
+      "bucket_name": "rayde-workspace-files"
+    },
+    {
+      "binding": "EDITOR_ASSETS",
+      "bucket_name": "rayde-editor-assets"
+    }
+  ],
+  // Anonymous demo admission stays closed until DEMO_COMPUTE, DEMO_ORIGIN,
+  // DEMO_RELEASE, DEMO_TOOLCHAIN and DEMO_MAX_SESSIONS are set, and the
+  // containers application (pinned image digest) is added.
+  "vars": {
+    "LANDING_ORIGIN": "https://rayde.org",
+    "APP_ORIGIN": "https://app.rayde.org",
+    "ASSETS_ORIGIN": "https://assets.rayde.org",
+    "PREVIEW_ORIGIN": "https://preview.rayde.org"
+  },
+  "account_id": "5692cbcf61baf8b51b9b5981611e5d4b",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "rayde.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.rayde.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "app.rayde.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "assets.rayde.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "preview.rayde.org",
+      "custom_domain": true
+    }
+  ]
+}
