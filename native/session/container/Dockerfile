@@ -11,8 +11,10 @@ FROM toolchain AS demo
 RUN ["/bin/sh", "/opt/rayde/bootstrap.sh", "prepare"]
 RUN ["python3", "/opt/rayde/container_image.py"]
 RUN if ! getent passwd 1000 >/dev/null; then useradd --no-create-home --home-dir /workspace --uid 1000 rayde; fi \
-    && chown -R 1000:1000 /workspace /state && chmod 700 /state
+    && mkdir -p /tmp/ashui-css && chown -R 1000:1000 /workspace /state /tmp/ashui-css && chmod 700 /state
 USER 1000:1000
 WORKDIR /workspace/project
+# The same check as preparation, as the user the demo runs as: settled diagnostics and index reuse.
+RUN ["python3", "/opt/rayde/warm-rayzor.py", "--root", "/workspace/project", "--command", "/opt/rayde/bin/rayzor", "--timeout", "600"]
 EXPOSE 8080
 ENTRYPOINT ["/opt/rayde/bin/rayde-session", "container"]
