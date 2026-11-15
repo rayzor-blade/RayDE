@@ -121,11 +121,16 @@ def fetch():
 
 def windows_linker():
     install = os.environ.get("VCToolsInstallDir")
-    linker = Path(install) / "bin/Hostx64/x64/link.exe" if install else None
-    if linker is None or not linker.is_file():
+    tools = Path(install) / "bin/Hostx64/x64" if install else None
+    linker, driver = (tools / name for name in ("link.exe", "cl.exe")) if tools else (None, None)
+    if linker is None or not linker.is_file() or not driver.is_file():
         raise SystemExit("Initialize the x64 Visual Studio developer environment before building Windows distributions")
-    # Git Bash puts its unrelated link.exe ahead of Visual Studio on PATH.
-    return {"CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER": str(linker)}
+    # Git Bash puts its unrelated link.exe ahead of Visual Studio on PATH. Cargo links with link.exe
+    # itself; Ash links through the cl driver, which takes precedence over Cargo's linker setting.
+    return {
+        "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER": str(linker),
+        "ASH_LINKER_X86_64_PC_WINDOWS_MSVC": str(driver),
+    }
 
 
 def environment():

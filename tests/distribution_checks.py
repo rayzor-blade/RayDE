@@ -223,12 +223,16 @@ source = "git+https://github.com/owner/window.git?rev={nested}#{nested}"
             root = Path(temp)
             git_bin, install = root / "Git/usr/bin", root / "Visual Studio/VC/Tools/MSVC/14.0"
             linker = install / "bin/Hostx64/x64/link.exe"
+            driver = linker.with_name("cl.exe")
             git_bin.mkdir(parents=True)
             linker.parent.mkdir(parents=True)
             (git_bin / "link.exe").write_text("Git link utility")
             linker.write_text("Microsoft linker")
+            driver.write_text("Microsoft compiler driver")
             with patch.dict(os.environ, {"VCToolsInstallDir": str(install), "PATH": str(git_bin)}):
-                self.assertEqual(deps.windows_linker()["CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER"], str(linker))
+                chosen = deps.windows_linker()
+                self.assertEqual(chosen["CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER"], str(linker))
+                self.assertEqual(chosen["ASH_LINKER_X86_64_PC_WINDOWS_MSVC"], str(driver))
                 linker.unlink()
                 with self.assertRaisesRegex(SystemExit, "Visual Studio developer environment"):
                     deps.windows_linker()
