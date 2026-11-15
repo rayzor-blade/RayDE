@@ -91,6 +91,10 @@ class ExtensionManagerChecks {
 			"workspace wins over user and built-in");
 		clean(workspace + "/same");
 		check(Lambda.find(Extensions.list(root, app, user), e -> e.id == "same").scope == "User", "user wins over built-in");
+		check(Lambda.find(Extensions.list(root, app, user), e -> e.id == "builtin").problem == null, "a built-in extension inside its install directory has no problem");
+		check(Extensions.below("D:\\a\\ext", "D:\\a\\ext\\git") && !Extensions.below("D:\\a\\ext", "D:\\a\\ext")
+			&& !Extensions.below("D:\\a\\ext", "D:\\a\\ext2\\git") && !Extensions.below("D:\\a\\ext", "D:\\a\\other"),
+			"containment accepts native Windows separators and nothing outside the directory");
 		check(Manager.glob("**/*.hx", "Main.hx")
 			&& Manager.glob("src/**/*.hx", "src/nested/Main.hx")
 			&& !Manager.glob("src/*.hx", "src/nested/Main.hx"),

@@ -66,6 +66,10 @@ class Extensions {
 		return out;
 	}
 
+	/** Whether `path` lies strictly inside `root`; full paths are native, so their separators are normalised first. */
+	public static function below(root:String, path:String):Bool
+		return rayde.files.FileOps.inside(root, path) && haxe.io.Path.normalize(root) != haxe.io.Path.normalize(path);
+
 	static function scan(dir:String, scope:String, out:Array<Extension>):Void {
 		if (!Fs.exists(dir) || !Fs.isDirectory(dir))
 			return;
@@ -80,8 +84,7 @@ class Extensions {
 				continue;
 			configs.sort(Reflect.compare);
 			var m = Manifest.read(haxe.io.Path.join([folder, configs[0]]));
-			if (scope == "Built-in" && (!StringTools.startsWith(Fs.fullPath(folder) + "/", Fs.fullPath(dir) + "/")
-				|| !StringTools.startsWith(m.file, Fs.fullPath(folder) + "/")))
+			if (scope == "Built-in" && (!below(Fs.fullPath(dir), Fs.fullPath(folder)) || !below(Fs.fullPath(folder), m.file)))
 				m.problems.push("Built-in extension escapes its install directory.");
 			out.push({
 				id: m.id,
