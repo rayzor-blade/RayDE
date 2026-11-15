@@ -34,8 +34,10 @@ async function pageAt(port,credential){
 }
 async function open(page){await page.evaluate(()=>window.demo.openFile('a.txt'));}
 const text=page=>page.$eval('#editor',node=>node.value);
+// Edits reach the file only on an explicit Save; this saves until the file holds the expected text.
+const saved=(page,file,expected,label)=>until(async()=>{try{await page.evaluate(()=>window.demo.doc.save());}catch{return false;}return readFileSync(file,'utf8')===expected;},label);
 async function offline(page,extra){
- await page.evaluate(()=>{window.demo.client.stopped=true;window.demo.client.socket.close();});
+ await page.evaluate(()=>{window.demo.client.options.reconnect=false;window.demo.client.socket.close();});
  await until(()=>page.evaluate(()=>!window.demo.client.ready),'offline');
  await page.focus('#editor');await page.keyboard.press('End');await page.keyboard.type(extra);await pause(300);
  assert(await page.evaluate(()=>window.demo.doc.unsent));
@@ -51,7 +53,7 @@ test('same endpoint and display name cannot import another workspace cache; the 
   assert.equal(await text(page),'beta');assert.notEqual(await page.evaluate(()=>window.demo.client.workspace),original);
   assert.equal(readFileSync(join(f.b,'a.txt'),'utf8'),'beta');await page.close();await stop();
   stop=await start(f.a,port,f.state);page=await pageAt(port);await open(page);
-  await until(()=>readFileSync(join(f.a,'a.txt'),'utf8')==='alpha + private draft','original recovery');
+  await saved(page,join(f.a,'a.txt'),'alpha + private draft','original recovery');
   assert.equal(await text(page),'alpha + private draft');assert.equal(await page.evaluate(()=>window.demo.client.workspace),original);
  }finally{await page?.close().catch(()=>{});await stop();rmSync(f.base,{recursive:true,force:true});}
 });
@@ -78,7 +80,7 @@ test('account caches stay separate while a renamed login with the same account I
   page=await pageAt(port,credential('bob',2));await open(page);
   assert.equal(await text(page),'alpha');assert.equal(await page.evaluate(()=>window.demo.client.cacheIdentity.principal),'account:2');await page.close();
   page=await pageAt(port,credential('alice-renamed',1));await open(page);
-  await until(()=>readFileSync(join(f.a,'a.txt'),'utf8')==='alpha + Alice draft','renamed account recovery');
+  await saved(page,join(f.a,'a.txt'),'alpha + Alice draft','renamed account recovery');
   assert.equal(await text(page),'alpha + Alice draft');
  }finally{await page?.close().catch(()=>{});await stop();rmSync(f.base,{recursive:true,force:true});}
 });
@@ -194,7 +196,7 @@ test('a verified document can reopen offline and reconnect without publishing du
   await page.evaluate(async()=>{await window.demo.doc.checkpoint();await window.demo.doc.close();await window.demo.openFile('a.txt');});
   assert.equal(await text(page),'alpha + offline');assert(await page.evaluate(()=>window.demo.doc.unsent));
   await page.evaluate(async()=>{const client=window.demo.client,request=client.request.bind(client);window.sentUpdates=[];client.request=(op,params)=>{if(op==='doc.update')window.sentUpdates.push(params);return request(op,params);};client.stopped=false;await client.connect();});
-  await until(()=>readFileSync(join(f.a,'a.txt'),'utf8')==='alpha + offline','offline reopen catchup');
+  await saved(page,join(f.a,'a.txt'),'alpha + offline','offline reopen catchup');
   assert(await page.evaluate(()=>window.sentUpdates.length>0&&window.sentUpdates.every(p=>p.documentId===window.demo.doc.documentId)));
  }finally{await page?.close().catch(()=>{});await stop();rmSync(f.base,{recursive:true,force:true});}
 });
@@ -263,7 +265,7 @@ test('another native subscriber refuses a live move without losing queued edits 
   await assert.rejects(page.evaluate(()=>window.demo.client.rename('a.txt','moved.txt')),/Close shared documents/);
   assert(await page.evaluate(()=>window.demo.client.docs.get('a.txt')===window.demo.doc&&!window.demo.doc.blocked));
   await page.focus('#editor');await page.keyboard.press('End');await page.keyboard.type(' + kept');
-  await until(()=>readFileSync(join(f.a,'a.txt'),'utf8')==='alpha + kept','typing after refused move');
+  await saved(page,join(f.a,'a.txt'),'alpha + kept','typing after refused move');
   assert.equal(existsSync(join(f.a,'moved.txt')),false);await until(async()=>await text(peer)==='alpha + kept','peer projection');
   await peer.evaluate(()=>window.demo.doc.close());
   await page.evaluate(()=>window.demo.client.rename('a.txt','moved.txt'));

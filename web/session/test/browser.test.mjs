@@ -26,6 +26,12 @@ async function until(check, what, ms = 8000) {
   }
 }
 
+// Edits reach the file only on an explicit Save; this saves until the file holds the expected text.
+const savedTo = (page, file, expected, what) => until(async () => {
+  try { await page.evaluate(() => window.demo.doc.save()); } catch { return false; }
+  return readFileSync(file, "utf8") === expected;
+}, what);
+
 function startServer(root, port, extra = []) {
   const child = spawn(binary, ["--root", root, "--port", String(port), "--token", "t", "--web", dist, ...extra], { stdio: "ignore" });
   return { child, stop: () => new Promise((resolve) => { child.once("exit", resolve); child.kill("SIGTERM"); }) };
@@ -57,7 +63,7 @@ describe("the browser client against the session server", { skip: chrome ? false
       await page.focus("#editor");
       await page.keyboard.press("End");
       await page.keyboard.type(", world");
-      await until(() => readFileSync(join(root, "a.txt"), "utf8") === "hello, world", "the file to follow the page");
+      await savedTo(page, join(root, "a.txt"), "hello, world", "the file to follow the page");
       writeFileSync(join(root, "a.txt"), "hello, brave world");
       await until(async () => (await editor(page)) === "hello, brave world", "the page to follow the file");
       await page.close();
@@ -88,7 +94,7 @@ describe("the browser client against the session server", { skip: chrome ? false
       const second = await (async () => { for (let i = 0; i < 50; i++) { try { return await open(port); } catch { await sleep(100); } } throw new Error("page did not open"); })();
       await second.waitForSelector("#files button[data-path='a.txt']");
       await second.click("#files button[data-path='a.txt']");
-      await until(() => readFileSync(join(root, "a.txt"), "utf8") === "base + offline", "the offline edit to reach the file");
+      await savedTo(second, join(root, "a.txt"), "base + offline", "the offline edit to reach the file");
       assert.equal(await editor(second), "base + offline");
       await second.close();
     } finally { await server.stop(); }
@@ -115,7 +121,7 @@ describe("the browser client against the session server", { skip: chrome ? false
       const credential = execFileSync(binary, ["issue", "--auth-secret", secret, "--login", "darmie", "--id", "42"]).toString().trim();
       await page.type("#credential", credential);
       await page.click("#signin-go");
-      await until(() => readFileSync(join(root, "a.txt"), "utf8") === "look!", "the edit to arrive after sign-in");
+      await savedTo(page, join(root, "a.txt"), "look!", "the edit to arrive after sign-in");
       await page.waitForFunction(() => document.querySelector("#who").textContent === "@darmie");
       await page.close();
     } finally { await server.stop(); }

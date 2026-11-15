@@ -16,7 +16,7 @@ test("restored buffer dirtiness crosses synchronization and the editor projectio
   const doc = new Doc(client,"file.txt"); await doc.sync();
   const view = new EditorDocument(doc,"view",()=>{});
   assert.equal(view.snapshot().text,"recovered buffer"); assert.equal(view.snapshot().dirty,true);
-  dirty = false; await doc.sync(); assert.equal(view.snapshot().dirty,undefined);
+  dirty = false; await doc.sync(); assert.equal(view.snapshot().dirty,false);
   view.dispose(); doc.ydoc.destroy(); server.destroy();
 });
 
